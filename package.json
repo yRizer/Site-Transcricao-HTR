@@ -1,0 +1,13 @@
+{
+  "name": "transcricao-htr",
+  "version": "1.0.0",
+  "description": "Ferramenta de transcrição HTR",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\""
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

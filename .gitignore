@@ -1,0 +1,21 @@
+# Dependências e builds
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Dados gerados em uso (ficam só na máquina: revisões, uploads e cache das páginas)
+backend/db.json
+backend/jobs/
+backend/tmp-uploads/
+
+# Segredos
+.env
+
+# Logs / editor / SO
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
