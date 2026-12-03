@@ -268,6 +268,10 @@ app.get('/api/resultados/:jobId', async (req, res) => {
 // GET /api/docker-image/:path — serve imagem do Docker com cache local
 app.get('/api/docker-image/:filepath', async (req, res) => {
   const filePath = decodeURIComponent(req.params.filepath);
+  // Só arquivos dentro da pasta de saída do pipeline: nada de caminho absoluto ou "..".
+  if (path.isAbsolute(filePath) || filePath.split(/[\\/]/).includes('..')) {
+    return res.status(400).end();
+  }
   const ext = path.extname(filePath).toLowerCase();
   const mimeTypes = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
   res.setHeader('Content-Type', mimeTypes[ext] || 'application/octet-stream');
@@ -348,17 +352,18 @@ app.get('/api/documentos', async (req, res) => {
 
 // DELETE /api/documentos/:docName — exclui um documento processado
 app.delete('/api/documentos/:docName', async (req, res) => {
-  const { execSync } = require('child_process');
   try {
     const docName = req.params.docName;
+    // O nome vem da URL: só aceita o nome de uma pasta de página, nunca um caminho.
+    if (!docName || docName === '.' || docName === '..' || /[\\/\0]/.test(docName)) {
+      return res.status(400).json({ error: 'Nome de documento inválido.' });
+    }
     const docPath = `${DOCKER_OUTPUT}/${docName}`;
     console.log(`[Delete] Tentando excluir: "${docPath}"`);
 
-    // Usa execSync com cmd.exe para evitar problemas do PowerShell com parênteses
-    execSync(`docker exec ${CONTAINER_ID} rm -rf "${docPath}"`, {
-      timeout: 15000,
-      shell: 'cmd.exe'
-    });
+    // Argumentos separados (sem shell): parênteses e aspas no nome não quebram o comando
+    // e o nome não pode injetar outros comandos.
+    await runDockerCommand(['exec', CONTAINER_ID, 'rm', '-rf', '--', docPath]);
 
     // Remove transcrições do db.json
     const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
